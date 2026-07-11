@@ -1,0 +1,20 @@
+run: |
+  # 获取 Release 中的 APK 附件信息（如果有多个，只取前两个）
+  ASSETS_INFO=$(echo '${{ toJson(github.event.release.assets) }}' | jq -r '.[] | "\(.name): \(.browser_download_url)"')
+  
+  # 组装增强版消息
+  MSG="📢 **webhtv 新版发布**\n"
+  MSG="${MSG}版本：${{ github.event.release.tag_name }}\n"
+  MSG="${MSG}🔗 下载地址：${{ github.event.release.html_url }}\n"
+  MSG="${MSG}—— 更新日志 ——\n"
+  MSG="${MSG}${{ github.event.release.body }}\n\n"
+  MSG="${MSG}—— APK 下载 ——\n"
+  MSG="${MSG}${ASSETS_INFO}\n"
+  MSG="${MSG}⚡ 加速链接：\n"
+  MSG="${MSG}https://gh-proxy.com/${{ github.event.release.html_url }}"
+  
+  # 调用 QQ API 发送（注意长度限制，如果消息太长要截断）
+  curl -X POST "https://api.q.qq.com/api/json/group/SendGroupMsg" \
+    -H "Content-Type: application/json" \
+    -H "Authorization: Bearer ${TOKEN}" \
+    -d "{\"app_id\":\"${APP_ID}\",\"group_id\":\"${GROUP_ID}\",\"content\":\"${MSG}\"}"
